@@ -11,6 +11,7 @@ from email import policy
 from urllib.parse import urlparse
 
 URL_RE = re.compile(r'href\s*=\s*["\']?(https?://[^"\' >]+)', re.I)
+TEXT_URL_RE = re.compile(r'https?://[^\s<>"\')]+', re.I)
 
 # Brands a Tier 1 analyst sees impersonated most often, mapped to the domains
 # that brand actually sends from. A display name naming one of these while the
@@ -82,6 +83,7 @@ def analyze(path):
             attachments.append({
                 'name': fname or '(unnamed)',
                 'type': ctype,
+                'disp': disp or 'inline',
                 'size': len(payload),
                 'sha256': hashlib.sha256(payload).hexdigest(),
             })
@@ -93,7 +95,7 @@ def analyze(path):
             try: body_html += part.get_content()
             except Exception: pass
 
-    raw_urls = URL_RE.findall(body_html)
+    raw_urls = URL_RE.findall(body_html) + TEXT_URL_RE.findall(body_text)
     urls = []
     seen = set()
     for u in raw_urls:
@@ -112,8 +114,10 @@ def analyze(path):
 
     # ---- scoring ----
     score, evidence = 0, []
-    if rp_addr and frm_addr and rp_addr != frm_addr:
-        score += 2; evidence.append(f"Return-Path domain ({rp_addr.split('@')[-1]}) differs from From domain ({frm_addr.split('@')[-1]})")
+    rp_dom  = rp_addr.split('@')[-1]
+    frm_dom = frm_addr.split('@')[-1]
+    if rp_dom and frm_dom and rp_dom != frm_dom:
+        score += 2; evidence.append(f"Return-Path domain ({rp_dom}) differs from From domain ({frm_dom})")
     if rt_addr and frm_addr and rt_addr != frm_addr:
         score += 2; evidence.append(f"Reply-To ({rt_addr}) differs from From ({frm_addr})")
     for k, v in auth.items():
@@ -122,9 +126,12 @@ def analyze(path):
     if mismatches:
         score += 3; evidence.append(f"{len(mismatches)} anchor(s) where the visible link text host differs from the real href host")
     for a in attachments:
-        score += 1; evidence.append(f"attachment {a['name']} ({a['type']}, {a['size']} bytes)")
+        if a['disp'] == 'attachment':
+            score += 1; evidence.append(f"attachment {a['name']} ({a['type']}, {a['size']} bytes)")
+        else:
+            evidence.append(f"inline part {a['name']} ({a['type']}, {a['size']} bytes)")
     if len(rcvd) <= 1:
-        score += 1; evidence.append("single Received header, so the message was injected close to the claimed origin")
+        score += 1; evidence.append("one Received header or none at all, so the message was injected close to the claimed origin")
     if re.search(r'(verify|suspend|confirm|unlock|sign\s*in|password|invoice|payment|urgent|account)', body_text + body_html, re.I):
         score += 1; evidence.append("credential or payment language in the body")
 
@@ -152,7 +159,8 @@ def analyze(path):
     print(f'AUTH      spf={auth["spf"]} dkim={auth["dkim"]} dmarc={auth["dmarc"]}')
     if attachments:
         for a in attachments:
-            print(f'ATTACH    {a["name"]} | {a["type"]} | {a["size"]} bytes | sha256 {a["sha256"][:32]}...')
+            label = 'ATTACH' if a['disp'] == 'attachment' else 'INLINE'
+            print(f'{label:<10}{a["name"]} | {a["type"]} | {a["size"]} bytes | sha256 {a["sha256"][:32]}...')
     else:
         print('ATTACH    none')
     print(f'URLS      {len(urls)}')
