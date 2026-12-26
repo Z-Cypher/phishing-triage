@@ -26,10 +26,11 @@ A rule-based score is then produced from those facts, and every point carries th
 evidence behind it. The score is a first pass, not the verdict: the analyst makes
 the call, and the notes below say where and why I overrode it.
 
-**Safety.** No link in this document or in the script output is live. Every URL is
-defanged (`hxxp`, `[.]`). No attachment was run; the one binary part was decoded
-as text to see what it held. Nothing was fetched from the internet except the
-corpus itself.
+**Safety.** No link in this document or in the script output is live. Every URL
+and every sender address is defanged (`hxxp`, `[.]`), in the notes as well as in
+the IOC table; real brand domains are left intact so the impersonation stays
+readable. No attachment was run; the one binary part was decoded as text to see
+what it held. Nothing was fetched from the internet except the corpus itself.
 
 ---
 
@@ -53,7 +54,7 @@ filter, the analyst is the control.
 
 ### 1. Chase impersonation with an attachment (`01-attachment.eml`)
 
-- Display name `JPMorchan|Chase Client Support`, actual sender `custrep@111b9dj0-c3d-11.com`.
+- Display name `JPMorchan|Chase Client Support`, actual sender `custrep@111b9dj0-c3d-11[.]com`.
 - A domain built from a random alphanumeric string is registered for this campaign only.
 - **SPF pass, DKIM pass, DMARC pass.** All three pass because the attacker owns the sending domain and signs its own mail correctly. Authentication proves the domain sent the message; it does not prove the domain is Chase. This is the single most misread signal in Tier 1.
 - One attachment, plus one inline image. The 17 KB PNG is the body image, sent
@@ -67,18 +68,20 @@ attachment whose name and MIME type hide what it holds, plus a credential page.
 
 ### 2. DocuSign impersonation hosted on cloud storage (`02-many-links.eml`)
 
-- Display name `DocuSign`, sender `andre.chacra@zg-www.sc.cninfo.net`, a Chinese ISP domain.
+- Display name `DocuSign`, sender `andre.chacra@zg-www[.]sc[.]cninfo[.]net`, a Chinese ISP domain.
 - `spf=none dkim=none dmarc=none`. No authentication results at all on a message claiming to be a major brand.
 - The link points at `mewww[.]standard[.]us-east-1[.]oortstorage[.]com`, object storage on a legitimate provider. Abuse of a reputable host is deliberate: the domain reputation is good, so a blocklist will not catch it.
 
-**Verdict: malicious.** This is the sample the first version of the script got
-wrong, because nothing in it "mismatches" in a simple sense. It was caught once I
-added two rules: display name claims a brand the From domain does not belong to,
-and a message with no authentication results at all claiming a known brand.
+**Verdict: malicious.** This is the sample a simple mismatch check gets wrong,
+because nothing in it "mismatches" in the obvious sense: the From domain is not a
+lookalike of the brand, and the link sits on a reputable host. It takes two rules
+together to catch it: the display name claims a brand the From domain does not
+belong to, and there is no authentication result at all on a message claiming a
+known brand.
 
 ### 3. DocuSign impersonation with a genuine-looking `Reply-To` (`03-replyto.eml`)
 
-- `From: "DocuSign via monkey.org" <myah@basolon.com>`, `Reply-To: no-reply@docusign.com`.
+- `From: "DocuSign via monkey.org" <myah@basolon[.]com>`, `Reply-To: no-reply@docusign.com`.
 - Setting `Reply-To` to the real brand domain is a deliberate trick: a superficial check sees a legitimate address.
 - The body carries eight URLs. Seven are genuine `docusign.com` and `docusign.net` support and footer links, copied wholesale from a real notification to borrow legitimacy. The one that matters, the call to action, is `hxxps://gobingobaby[.]com/gobing/2k?id=...`, with the recipient address appended as a tracking parameter.
 - One `Received` hop only.
@@ -88,9 +91,9 @@ the message actually want you to click". Copying a real footer is standard.
 
 ### 4. HSBC advance-fee fraud with no links at all (`04-returnpath.eml`)
 
-- Display name `HSBC London Office`, sender `investor.relations@lngenergygroup.com`, a real energy company's domain, almost certainly spoofed or a compromised mailbox.
-- `Return-Path` is `bounces+SRS=...@elipslife.onmicrosoft.com`, an unrelated Microsoft tenant doing sender-rewriting. The bounce path does not belong to the From domain.
-- `Reply-To` is a third address entirely, `conny@haggblom.net`.
+- Display name `HSBC London Office`, sender `investor.relations@lngenergygroup[.]com`, a real energy company's domain, almost certainly spoofed or a compromised mailbox.
+- `Return-Path` is `bounces+SRS=...@elipslife[.]onmicrosoft[.]com`, an unrelated Microsoft tenant doing sender-rewriting. The bounce path does not belong to the From domain.
+- `Reply-To` is a third address entirely, `conny@haggblom[.]net`.
 - Zero URLs, zero attachments. The whole payload is the pretext: IMF and World Bank fund release, request for full name, address and phone number.
 
 **Verdict: malicious.** This is the shape that link scanners miss completely.
@@ -100,9 +103,9 @@ to a credential-harvesting objective.
 
 ### 5. Plain text that passes every header check (`05-plaintext.eml`)
 
-- Sender `tm20326@edu.hmu.gr`, a Greek university address. `SPF pass, DKIM pass, DMARC pass.` Plausibly a compromised student mailbox.
+- Sender `tm20326@edu[.]hmu[.]gr`, a Greek university address. `SPF pass, DKIM pass, DMARC pass.` Plausibly a compromised student mailbox.
 - No HTML, no attachment, no `http://` URL. The rule-based pass scored it 1 and called it benign.
-- The content is the attack: an unsolicited message to a named stranger, a pretext about a casino wallet and 10 BTC, a plaintext username and password handed over, and a bare domain `www.bitsbot.net` written without a scheme so a URL regex does not see it.
+- The content is the attack: an unsolicited message to a named stranger, a pretext about a casino wallet and 10 BTC, a plaintext username and password handed over, and a bare domain `www[.]bitsbot[.]net` written without a scheme so a URL regex does not see it.
 
 **Verdict: malicious.** Overrode the script. Two lessons worth keeping: a bare
 domain without `http://` evades naive URL extraction, and a clean authentication
@@ -110,17 +113,20 @@ result on a compromised legitimate mailbox tells you nothing about intent.
 
 ---
 
-## What I changed after the first pass
+## Where the two rules come from
 
-The first version scored 4 of 5 wrong at the margins and called sample 5 benign.
-Two rules fixed most of it:
+Two rules carry most of the weight. Both are in `analyze.py` (the `BRANDS` table,
+`brand_mismatch()`, and the `all(... == 'none')` check), so you can read them and
+re-run them on the samples:
 
-1. **Brand-to-domain check.** If the display name names a brand, the From domain must belong to that brand. This one rule caught samples 1, 2, 3 and 4.
-2. **Missing authentication on a branded sender.** No SPF, DKIM or DMARC result at all, on a message claiming to be a known brand, is itself a signal rather than an absence of one.
+1. **Brand-to-domain check.** If the display name names a brand, the From domain must belong to that brand. It fires on sample 1 (`Chase` against a random alphanumeric domain), sample 2 (`DocuSign` against a Chinese ISP domain), sample 3 (`DocuSign` against `basolon[.]com`) and sample 4 (`HSBC` against an energy company's domain).
+2. **Missing authentication on a branded sender.** No SPF, DKIM or DMARC result at all, on a message claiming to be a known brand, is itself a signal rather than an absence of one. Sample 2 is the one that only this rule reaches from the header side.
 
-Sample 5 stayed wrong under both, and correctly so. No header rule can catch a
-compromised legitimate account sending a well-formed message. That one belongs to
-content review, which is a human step.
+`python3 analyze.py samples/*.eml` returns four malicious verdicts and one
+benign: samples 1 to 4 score 7, 6, 8 and 8, and sample 5 scores 1. Sample 5 is
+the miss, and no header rule fixes it. A compromised legitimate account sends a
+well-formed message, so the content is all that is left to read, and that step is
+a human one.
 
 ---
 
