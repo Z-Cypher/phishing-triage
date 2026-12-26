@@ -24,7 +24,7 @@ Five of five are malicious. The script called four correctly and one benign; the
 python3 analyze.py samples/*.eml
 ```
 
-Python 3, standard library only. The script reads the files locally: nothing is fetched, no attachment is opened, and every URL it prints is defanged (`hxxp`, `[.]`).
+Python 3, standard library only. The script reads the files locally: nothing is fetched, no attachment is run, and every URL it prints is defanged (`hxxp`, `[.]`).
 
 ## What it found
 
@@ -42,6 +42,6 @@ The script is a filter. The analyst is the control.
 
 ## Where the samples come from
 
-Five messages from the public Nazario phishing corpus (`https://monkey.org/~jose/phishing/`, 2025 archive, 481 messages), chosen to cover the four shapes an L1 actually receives: an attachment, a link, a reply-only message, and plain text. The corpus and the samples belong to Jose Nazario; the selection, the script, the analysis and the verdicts are mine.
+Five messages from the public Nazario phishing corpus (`https://monkey.org/~jose/phishing/`, 2025 archive, 481 messages), chosen to cover the shapes an L1 actually receives: an attachment, a link, a reply-to trick, a message with nothing to click, and plain text. The corpus and the samples belong to Jose Nazario; the selection, the script, the analysis and the verdicts are mine.
 
-Nothing here is live. Every URL in the report and in the script's output is defanged, and no attachment was opened.
+Nothing here is live. Every URL in the report and in the script's output is defanged, and no attachment was run.
