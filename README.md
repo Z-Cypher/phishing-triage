@@ -44,4 +44,4 @@ The script is a filter. The analyst is the control.
 
 Five messages from the public Nazario phishing corpus (`https://monkey.org/~jose/phishing/`, 2025 archive, 481 messages), chosen to cover the shapes an L1 actually receives: an attachment, a link, a reply-to trick, a message with nothing to click, and plain text. The corpus and the samples belong to Jose Nazario; the selection, the script, the analysis and the verdicts are mine.
 
-Nothing here is live. Every URL in the report and in the script's output is defanged, and no attachment was run.
+No malicious link here is live. Every URL in the report and in the script's output is defanged, and no attachment was run.

@@ -26,7 +26,7 @@ A rule-based score is then produced from those facts, and every point carries th
 evidence behind it. The score is a first pass, not the verdict: the analyst makes
 the call, and the notes below say where and why I overrode it.
 
-**Safety.** No link in this document or in the script output is live. Every URL
+**Safety.** No malicious link in this document or in the script output is live. Every URL
 and every sender address is defanged (`hxxp`, `[.]`), in the notes as well as in
 the IOC table; real brand domains are left intact so the impersonation stays
 readable. No attachment was run; the one binary part was decoded as text to see
