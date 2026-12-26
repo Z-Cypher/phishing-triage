@@ -9,9 +9,9 @@ alert queue is worked, with the evidence for each verdict written down.
 
 Samples are five real phishing messages taken from the public Nazario phishing
 corpus (monkey.org/~jose/phishing, 2025 archive, 481 messages). They were
-selected to cover the four shapes an L1 actually receives: an attachment-based
-message, a link-based message, a reply-based message with no links at all, and a
-plain-text message that defeats header checks entirely.
+selected to cover the shapes an L1 actually receives: an attachment-based
+message, a link-based message, a reply-to trick, a message with nothing to click
+at all, and a plain-text message that defeats header checks entirely.
 
 Each message was parsed with a Python script that extracts:
 
@@ -27,8 +27,9 @@ evidence behind it. The score is a first pass, not the verdict: the analyst make
 the call, and the notes below say where and why I overrode it.
 
 **Safety.** No link in this document or in the script output is live. Every URL is
-defanged (`hxxp`, `[.]`). No attachment was opened. Nothing was fetched from the
-internet except the corpus itself.
+defanged (`hxxp`, `[.]`). No attachment was run; the one binary part was decoded
+as text to see what it held. Nothing was fetched from the internet except the
+corpus itself.
 
 ---
 
@@ -36,8 +37,8 @@ internet except the corpus itself.
 
 | # | Sample | Impersonated | Primary signal | Verdict |
 |---|--------|--------------|----------------|---------|
-| 1 | `01-attachment.eml` | Chase | Sender domain `111b9dj0-c3d-11.com`; link to `boxauth[.]ru` credential page; two attachments | **Malicious** |
-| 2 | `02-many-links.eml` | DocuSign | Sender `zg-www.sc.cninfo.net`; link hosted on Oort cloud storage; no SPF, DKIM or DMARC at all | **Malicious** |
+| 1 | `01-attachment.eml` | Chase | Sender domain `111b9dj0-c3d-11[.]com`; link to `boxauth[.]ru` credential page; one attachment plus an inline image | **Malicious** |
+| 2 | `02-many-links.eml` | DocuSign | Sender `zg-www[.]sc[.]cninfo[.]net`; link hosted on Oort cloud storage; no SPF, DKIM or DMARC at all | **Malicious** |
 | 3 | `03-replyto.eml` | DocuSign | `Reply-To` set to the real `docusign.com` to look genuine; call to action goes to `gobingobaby[.]com` | **Malicious** |
 | 4 | `04-returnpath.eml` | HSBC | No links at all. `Return-Path` rewritten through an unrelated Microsoft tenant; `Reply-To` a third address | **Malicious** |
 | 5 | `05-plaintext.eml` | none | Plain text, no attachment, SPF/DKIM/DMARC all pass, sent from a university address. Caught on content only | **Malicious** |
@@ -55,11 +56,14 @@ filter, the analyst is the control.
 - Display name `JPMorchan|Chase Client Support`, actual sender `custrep@111b9dj0-c3d-11.com`.
 - A domain built from a random alphanumeric string is registered for this campaign only.
 - **SPF pass, DKIM pass, DMARC pass.** All three pass because the attacker owns the sending domain and signs its own mail correctly. Authentication proves the domain sent the message; it does not prove the domain is Chase. This is the single most misread signal in Tier 1.
-- Two attachments: a 17 KB PNG, and a 4 KB `application/octet-stream` named simply `Chase`. An executable-shaped payload behind a benign name.
+- One attachment, plus one inline image. The 17 KB PNG is the body image, sent
+  `Content-Disposition: inline`. The attachment is 4 KB, named simply `Chase`,
+  served as `application/octet-stream`, and decodes to an HTML page. The name and
+  the MIME type are there to get past filters that trust a file name.
 - Single call to action: `hxxps://boxauth[.]ru/mix/verifyacc[.]php?sec`, a credential harvesting page on a lookalike "box auth" domain.
 
 **Verdict: malicious.** Brand impersonation with a working auth chain, plus an
-opaque binary attachment, plus a credential page.
+attachment whose name and MIME type hide what it holds, plus a credential page.
 
 ### 2. DocuSign impersonation hosted on cloud storage (`02-many-links.eml`)
 
@@ -144,8 +148,8 @@ content review, which is a human step.
 | Spearphishing Attachment | T1566.001 | 1 |
 | Spearphishing Link | T1566.002 | 2, 3 |
 | Phishing for Information | T1598 | 4 |
-| User Execution: Malicious File | T1204.001 | 1 |
-| User Execution: Malicious Link | T1204.002 | 2, 3 |
+| User Execution: Malicious Link | T1204.001 | 2, 3 |
+| User Execution: Malicious File | T1204.002 | 1 |
 
 ---
 
