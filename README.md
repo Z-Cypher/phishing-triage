@@ -36,7 +36,7 @@ Python 3, standard library only. The script reads the files locally: nothing is 
 
 ## What the script gets wrong
 
-The first version scored four of five wrong at the margins and called the plain-text sample benign. Two rules fixed most of it: a display name naming a brand whose domain the From address does not belong to, and a branded sender with no authentication result at all. The fifth stayed wrong under both, and correctly: a compromised legitimate mailbox sends a well-formed message, so no header rule catches it. That one belongs to content review, and to a human.
+The script calls four of five correctly and one benign. The two rules doing most of the work are readable in `analyze.py`: a display name naming a brand whose domain the From address does not belong to, and a branded sender with no authentication result at all. The fifth is wrong under both, and correctly so: a compromised legitimate mailbox sends a well-formed message, so no header rule catches it. That one belongs to content review, and to a human.
 
 The script is a filter. The analyst is the control.
 
