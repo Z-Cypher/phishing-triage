@@ -174,4 +174,4 @@ a human one.
 
 - `analyze.py`: the triage script
 - `samples/`: the five `.eml` files
-- Source corpus: Nazario phishing corpus, `https://monkey.org/~jose/phishing/` (2025 archive)
+- Source corpus: Nazario phishing corpus, `https://monkey.org/~jose/phishing/` (2025 archive). The corpus host was offline on 28 December 2026; the directory listing is archived at `https://web.archive.org/web/20261121112649/https://monkey.org/~jose/phishing/`
