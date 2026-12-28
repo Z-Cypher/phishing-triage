@@ -40,8 +40,12 @@ The script calls four of five correctly and one benign. The two rules doing most
 
 The script is a filter. The analyst is the control.
 
+## On Medium
+
+[All Five Phishing Emails Were Malicious. My Script Caught Four.](https://z-cypher1337.medium.com/all-five-phishing-emails-were-malicious-my-script-caught-four-24a326aee55a) is the same exercise written for a reader who is not sitting in the queue: what the headers said, why a pass is not a clean bill, and the one verdict the script got wrong.
+
 ## Where the samples come from
 
-Five messages from the public Nazario phishing corpus (`https://monkey.org/~jose/phishing/`, 2025 archive, 481 messages), chosen to cover the shapes an L1 actually receives: an attachment, a link, a reply-to trick, a message with nothing to click, and plain text. The corpus and the samples belong to Jose Nazario; the selection, the script, the analysis and the verdicts are mine.
+Five messages from the public Nazario phishing corpus (`https://monkey.org/~jose/phishing/`, 2025 archive, 481 messages), chosen to cover the shapes an L1 actually receives: an attachment, a link, a reply-to trick, a message with nothing to click, and plain text. The corpus and the samples belong to Jose Nazario; the selection, the script, the analysis and the verdicts are mine. The corpus host was offline on 28 December 2026; the directory listing is archived at `https://web.archive.org/web/20261121112649/https://monkey.org/~jose/phishing/`.
 
 No malicious link here is live. Every URL in the report and in the script's output is defanged, and no attachment was run.
